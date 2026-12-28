@@ -1,0 +1,72 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box;margin:0;font-family:sans-serif}
+body{background:linear-gradient(160deg,#cfe0ff,#eef2ff 40%,#e9e4ff) fixed;min-height:100vh;padding:16px 16px 110px;color:#111a2e}
+h1{font-size:22px}h3{margin:18px 0 8px;font-size:17px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.c{background:#ffffffd9;border:1px solid #fff;border-radius:20px;padding:14px;margin-top:12px;box-shadow:0 6px 18px #4a6bd01f}
+select,input,button{font-size:15px;border:1px solid #dbe3f7;border-radius:14px;padding:11px;background:#fff;color:inherit}
+input,.w{width:100%;margin-top:8px}
+.p{background:#1f6bff;color:#fff;border:0;font-weight:bold}
+.big{font-size:32px;font-weight:bold}.g{color:#14a84b}.m{color:#e5323e}.s{color:#687390;font-size:13px}.b{color:#1f6bff}
+.item{padding:10px 0;border-bottom:1px solid #e6ebf8}.item:last-child{border:0}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}.grid button{font-size:24px;padding:9px 0}.grid .on,.tab .on{border:2px solid #1f6bff;background:#dce8ff;color:#1f6bff}
+.tab{display:flex;gap:4px;margin-top:12px}.tab button{flex:1}
+.bar{height:8px;background:#e1e6f2;border-radius:8px;margin:8px 0;overflow:hidden}.bar i{display:block;height:100%;background:#1f6bff}
+nav{position:fixed;left:10px;right:10px;bottom:10px;background:#fff;border-radius:24px;display:flex;justify-content:space-around;align-items:center;padding:8px;box-shadow:0 4px 20px #0002}
+nav button{border:0;font-size:11px;padding:4px;color:#687390}nav .on{color:#1f6bff;font-weight:bold}
+nav .add{width:58px;height:58px;border-radius:50%;font-size:30px;color:#fff;background:#1f6bff;margin-top:-30px}
+.donut{width:150px;height:150px;border-radius:50%;margin:8px auto;mask:radial-gradient(circle,#0000 45px,#000 46px);-webkit-mask:radial-gradient(circle,#0000 45px,#000 46px)}
+.cols{display:flex;align-items:flex-end;gap:6px;height:110px}.cols div{flex:1;text-align:center;font-size:11px}.cols i{display:block;background:#1f6bff;border-radius:5px 5px 0 0}
+table{width:100%;font-size:11px;text-align:right;border-collapse:collapse}td,th{padding:5px 2px}
+</style><main id="v"></main><nav id="n"></nav>
+<script>
+const EX={Makanan:'🍔',Belanja:'🛒',Rumah:'🏠',Transportasi:'🚗',Kesehatan:'➕',Pendidikan:'🎓',Hadiah:'🎁',Hiburan:'❤️',Tagihan:'📦',Lainnya:'🌍'},
+IN={Gaji:'💵',Usaha:'💼',Bonus:'🎁',Lainnya:'🌍'},WL=['Tunai','Bank','E-Wallet'],COL=['#1f6bff','#cc6cff','#ff9f1a','#14b8a6','#e5323e','#84cc16','#f472b6','#64748b','#eab308','#0ea5e9'];
+let D={tx:[],bud:{},loan:[],cur:'IDR',hide:false};try{D=Object.assign(D,JSON.parse(localStorage.abills||'{}'))}catch(e){}
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>iso(new Date());
+let page='home',month=today().slice(0,7),type='out',cat='Makanan',stat='out',open=-1;
+const $=i=>document.getElementById(i),save=()=>localStorage.abills=JSON.stringify(D),
+fmt=n=>new Intl.NumberFormat(D.cur=='IDR'?'id-ID':'en-US',{style:'currency',currency:D.cur,maximumFractionDigits:D.cur=='IDR'?0:2}).format(n),
+esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),
+sum=(a,t)=>a.filter(x=>x.t==t).reduce((s,x)=>s+x.a,0),mtx=()=>D.tx.filter(x=>x.d.startsWith(month)),
+tgl=d=>new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+function go(p){page=p;draw();scrollTo(0,0)}
+function back(){if(page=='home')return false;go('home');return true}
+const head=t=>`<div class="r"><h1>${t}</h1><select onchange="D.cur=this.value;save();draw()">${['IDR','USD'].map(c=>`<option ${c==D.cur?'selected':''}>${c}</option>`).join('')}</select></div>`,
+pick=()=>`<input type="month" value="${month}" onchange="month=this.value||month;draw()">`,
+tabs=(v,f)=>`<div class="tab">${[['out','Pengeluaran'],['in','Pemasukan']].map(([k,l])=>`<button class="${v==k?'on':''}" onclick="${f}('${k}')">${l}</button>`).join('')}</div>`,
+row=x=>`<div class="item r" onclick="del(${x.id})"><div>${(x.t=='in'?IN:EX)[x.c]} <b>${x.c}</b><div class="s">${tgl(x.d)}, ${x.w} ${esc(x.note)}</div></div><b class="${x.t=='in'?'g':'m'}">${x.t=='in'?'+':'-'}${fmt(x.a)}</b></div>`,
+list=a=>`<div class="c">${a.length?[...a].sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id).map(row).join(''):'<p class="s">Belum ada transaksi. Tekan + untuk mencatat.</p>'}</div>`;
+function del(id){if(confirm('Hapus transaksi ini?')){D.tx=D.tx.filter(x=>x.id!=id);save();draw()}}
+const V={
+home(){let m=mtx();return head('Abills')+pick()+`<div class="c"><div class="r"><span class="s">Total saldo</span><button onclick="D.hide=!D.hide;save();draw()">👁</button></div><div class="big">${D.hide?'••••••':fmt(sum(D.tx,'in')-sum(D.tx,'out'))}</div><div class="r"><div>Pemasukan<br><b class="g">+${fmt(sum(m,'in'))}</b></div><div>Pengeluaran<br><b class="m">-${fmt(sum(m,'out'))}</b></div></div></div>
+<div class="tab"><button onclick="go('split')">🧾 Patungan ›</button><button onclick="go('loan')">💰 Pinjaman ›</button></div><h3>Transaksi terakhir</h3>`+list(m)},
+add(){let C=type=='in'?IN:EX;return `<h1>Tambah transaksi</h1>${tabs(type,'setType')}<h3>Jumlah (${D.cur})</h3><input id="a" type="number" inputmode="decimal" placeholder="0"><h3>Kategori: <span id="cn">${cat}</span></h3><div class="grid">${Object.entries(C).map(([k,i])=>`<button class="${k==cat?'on':''}" title="${k}" onclick="setCat(this)">${i}</button>`).join('')}</div>
+<h3>Dompet</h3><select id="w" class="w">${WL.map(w=>`<option>${w}</option>`).join('')}</select><input id="d" type="date" value="${today()}"><input id="t" placeholder="Catatan (opsional)"><button class="p w" onclick="addTx()">Simpan transaksi</button>`},
+stats(){let m=mtx().filter(x=>x.t==stat),tot=sum(m,stat),g={};m.forEach(x=>g[x.c]=(g[x.c]||0)+x.a);let top=Object.entries(g).sort((a,b)=>b[1]-a[1]),p=0,
+cg=top.map(([,v],i)=>`${COL[i]} ${p}% ${p+=v/tot*100}%`).join(),
+days=[...Array(7)].map((_,i)=>{let d=new Date();d.setDate(d.getDate()-6+i);let k=iso(d);return[k.slice(8),sum(D.tx.filter(x=>x.d==k),stat)]}),mx=Math.max(1,...days.map(d=>d[1]));
+return head('Statistik')+pick()+tabs(stat,'setStat')+`<div class="c" style="text-align:center"><span class="s">Total</span><div class="big">${fmt(tot)}</div>${tot?`<div class="donut" style="background:conic-gradient(${cg})"></div>`:''}</div><div class="c">${top.map(([k,v],i)=>`<div class="item r"><span><b style="color:${COL[i]}">●</b> ${k} (${Math.round(v/tot*100)}%)</span><b>${fmt(v)}</b></div>`).join('')||'<p class="s">Belum ada data bulan ini.</p>'}</div><h3>7 hari terakhir</h3><div class="c cols">${days.map(([d,v])=>`<div><i style="height:${v/mx*75}px"></i>${d}</div>`).join('')}</div>`},
+budget(){let m=mtx(),e=Object.entries(D.bud),B=e.reduce((s,x)=>s+x[1],0),used=k=>sum(m.filter(x=>x.c==k),'out'),U=e.reduce((s,x)=>s+used(x[0]),0),[y,mo]=month.split('-'),end=new Date(y,mo,0).getDate(),now=today().slice(0,7),left=month<now?0:month>now?end:end-new Date().getDate()+1;
+return head('Anggaran')+pick()+`<div class="c r"><div>Sisa<div class="big b">${B?Math.max(0,Math.round((1-U/B)*100)):0}%</div></div><div>Anggaran: <b>${fmt(B)}</b><br>Terpakai: <b>${fmt(U)}</b></div></div>`+e.map(([k,v])=>{let u=used(k),o=u>v;return `<div class="c" onclick="setBud('${k}')"><b>${EX[k]} ${k}</b><div class="r"><span>${fmt(u)}</span><span>${fmt(v)}</span></div><div class="bar"><i style="width:${Math.min(100,u/v*100)}%;${o?'background:#e5323e':''}"></i></div><span class="${o?'m':'s'}">${o?'Anda sudah melebihi anggaran':left?'Saran belanja: '+fmt((v-u)/left)+'/hari':'Periode selesai'}</span></div>`}).join('')+`<div class="c"><select id="bk" class="w">${Object.keys(EX).map(k=>`<option>${k}</option>`).join('')}</select><input id="bv" type="number" placeholder="Batas per bulan (0 = hapus)"><button class="p w" onclick="addBud()">Simpan anggaran</button></div>`},
+wallet(){return head('Dompet')+WL.map(w=>{let a=D.tx.filter(x=>x.w==w);return `<div class="c r"><b>${w}</b><b class="b">${fmt(sum(a,'in')-sum(a,'out'))}</b></div>`}).join('')},
+split(){return `<h1>Patungan</h1><div class="c"><input id="st" type="number" placeholder="Total tagihan"><input id="so" type="number" placeholder="Jumlah orang"><input id="sp" type="number" placeholder="Pajak/layanan % (opsional)"><button class="p w" onclick="split()">Hitung patungan</button><div id="sr" class="big b"></div></div>`},
+loan(){return `<h1>Kalkulator cicilan</h1><div class="c"><input id="ln" placeholder="Nama pinjaman"><input id="la" type="number" placeholder="Jumlah pinjaman"><input id="lr" type="number" placeholder="Bunga % per tahun"><input id="lm" type="number" placeholder="Tenor (bulan)"><span class="s">Tanggal pinjam</span><input id="ld" type="date" value="${today()}"><button class="p w" onclick="addLoan()">Simpan pinjaman</button></div>`+D.loan.map((l,i)=>{let r=l.r/1200,p=r?l.a*r/(1-Math.pow(1+r,-l.m)):l.a/l.m,bal=l.a,rows='';
+const due=n=>{let d=new Date(l.d+'T00:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return tgl(iso(d))};
+for(let n=1;n<=l.m;n++){let b=bal*r,k=p-b;bal=Math.max(0,bal-k);rows+=`<tr><td>${n}<br>${due(n)}</td><td>${fmt(k)}</td><td>${fmt(b)}</td><td>${fmt(bal)}</td></tr>`}
+return `<div class="c"><b>${esc(l.n)}</b><div class="big b">${fmt(p)}/bln</div>${l.paid<l.m?'Jatuh tempo: '+due(l.paid+1):'Lunas'}<br>Progres: ${l.paid}/${l.m}, sisa bayar ${fmt(p*(l.m-l.paid))}<div class="tab"><button onclick="pay(${i})">Tandai dibayar</button><button onclick="open=open==${i}?-1:${i};draw()">Jadwal</button><button class="m" onclick="delLoan(${i})">Hapus</button></div>${open==i?`<table><tr><th>No</th><th>Pokok</th><th>Bunga</th><th>Saldo</th></tr>${rows}</table>`:''}</div>`}).join('')}};
+function setType(t){type=t;cat=t=='in'?'Gaji':'Makanan';keep()}
+function keep(){let a=$('a').value,t=$('t').value;draw();$('a').value=a;$('t').value=t}
+function setCat(b){cat=b.title;document.querySelectorAll('.grid button').forEach(x=>x.className=x==b?'on':'');$('cn').textContent=cat}
+function setStat(t){stat=t;draw()}
+function addTx(){let a=+$('a').value;if(!(a>0))return alert('Isi jumlah lebih dari 0');D.tx.push({id:Date.now(),t:type,a,c:cat,w:$('w').value,d:$('d').value||today(),note:$('t').value});month=($('d').value||today()).slice(0,7);save();go('home')}
+function addBud(){let v=+$('bv').value,k=$('bk').value;if(v>0)D.bud[k]=v;else delete D.bud[k];save();draw()}
+function setBud(k){$('bk').value=k;$('bv').value=D.bud[k];$('bv').focus()}
+function split(){let t=+$('st').value,o=Math.floor(+$('so').value);$('sr').textContent=t>0&&o>0?fmt(t*(1+(+$('sp').value||0)/100)/o)+' /orang':'Isi total dan jumlah orang'}
+function addLoan(){let a=+$('la').value,m=Math.floor(+$('lm').value),r=+$('lr').value;if(!(a>0&&m>0&&m<=600&&r>=0))return alert('Isi jumlah, bunga, dan tenor (maks. 600 bulan)');D.loan.push({n:$('ln').value||'Pinjaman',a,m,r,d:$('ld').value||today(),paid:0});save();draw()}
+function pay(i){let l=D.loan[i];if(l.paid<l.m&&confirm('Tandai 1 cicilan sudah dibayar?')){l.paid++;save();draw()}}
+function delLoan(i){if(confirm('Hapus pinjaman ini?')){D.loan.splice(i,1);open=-1;save();draw()}}
+function draw(){$('v').innerHTML=V[page]();$('n').innerHTML=[['home','🏠','Beranda'],['stats','📊','Statistik'],['add','+',''],['budget','💰','Anggaran'],['wallet','👛','Dompet']].map(([p,i,l])=>`<button class="${p=='add'?'add':page==p?'on':''}" onclick="go('${p}')">${i}${l?'<br>'+l:''}</button>`).join('')}
+draw();
+</script></html>
