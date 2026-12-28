@@ -1,12 +1,6 @@
 plugins { id 'com.android.application' }
 android {
-    namespace 'com.aminsambung.fotodslr'
-    compileSdk 35
-    defaultConfig {
-        applicationId 'com.aminsambung.fotodslr'
-        minSdk 29
-        targetSdk 35
-        versionCode 1
-        versionName '1.0'
-    }
+    namespace 'com.abills.app'
+    compileSdk 34
+    defaultConfig { applicationId 'com.abills.app'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
 }
